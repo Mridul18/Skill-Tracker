@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100 Hour Skill Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2d3748; /* dark-700 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568; /* dark-500 */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #718096; /* dark-400 */
+        }
+        
+        /* Hide number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield; /* Firefox */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white">100 Hour Skill Tracker</h1>
+            <p class="text-lg text-gray-400 mt-2">Log 100 undiverted hours and master your next skill.</p>
+            <p id="motivational-quote" class="text-sm text-gray-500 italic mt-4 px-4"></p>
+        </header>
+
+        <!-- Data Management -->
+        <div class="flex justify-center gap-4 mb-8">
+            <button id="export-csv-btn" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-200">
+                Export to CSV
+            </button>
+            <button id="import-csv-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-200">
+                Import from CSV
+            </button>
+            <input type="file" id="import-file-input" accept=".csv" class="hidden">
+        </div>
+
+        <!-- Stats Dashboard -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <h4 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Total Hours Logged</h4>
+                <p id="stats-total-hours" class="text-3xl font-bold text-white">0.0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <h4 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Skills in Progress</h4>
+                <p id="stats-in-progress" class="text-3xl font-bold text-white">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg shadow-lg text-center">
+                <h4 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Skills Completed</h4>
+                <p id="stats-completed" class="text-3xl font-bold text-white">0</p>
+            </div>
+        </div>
+
+        <!-- Add New Skill Form -->
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8">
+            <form id="add-skill-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:items-end">
+                <div class="sm:col-span-2">
+                    <label for="skill-name" class="block text-sm font-medium text-gray-300 mb-2">Skill Name</label>
+                    <input type="text" id="skill-name" name="skill-name" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Python, Guitar, Digital Art" required>
+                </div>
+                <div>
+                    <label for="skill-category" class="block text-sm font-medium text-gray-300 mb-2">Category</label>
+                    <input type="text" id="skill-category" name="skill-category" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., Tech, Hobby, Fitness">
+                </div>
+                <div class="sm:col-span-1">
+                    <label for="skill-goal" class="block text-sm font-medium text-gray-300 mb-2">Goal (Hours)</label>
+                    <input type="number" id="skill-goal" name="skill-goal" value="100" min="1" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit" class="sm:col-span-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition duration-200 h-12">
+                    Add Skill
+                </button>
+            </form>
+        </div>
+
+        <!-- Skill List -->
+        <h2 class="text-2xl font-semibold text-white mb-4 border-b border-gray-700 pb-2">In Progress</h2>
+        <div id="skill-list" class="space-y-6">
+            <!-- Skills will be dynamically injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="text-center text-gray-500 mt-12" style="display: none;">
+            <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v11.494m-4.746-4.746l9.492 9.492M4.002 12h15.996M12 4.002v15.996m-4.746-4.746l9.492 9.492"></path></svg>
+            <h3 class="text-xl font-semibold mt-4">No skills yet</h3>
+            <p class="mt-1">Add your first skill above to start tracking!</p>
+        </div>
+        
+        <!-- Completed Skills -->
+        <div id="completed-section" class="mt-12" style="display: none;">
+            <h2 class="text-2xl font-semibold text-white mb-4 border-b border-gray-700 pb-2">Completed Skills</h2>
+            <div id="completed-skill-list" class="space-y-4">
+                <!-- Completed skills will be dynamically injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Confirmation -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" style="display: none;">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h4 class="text-lg font-bold text-white mb-4" id="modal-title">Are you sure?</h4>
+            <p class="text-gray-300 mb-6" id="modal-message">Do you really want to delete this skill? This action cannot be undone.</p>
+            <div class="flex justify-end gap-4">
+                <button id="modal-cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                    Cancel
+                </button>
+                <button id="modal-confirm-btn" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Modal for Adding Time -->
+    <div id="add-time-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" style="display: none;">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h4 class="text-lg font-bold text-white mb-4" id="add-time-modal-title">Add Time for</h4>
+            <form id="add-time-form">
+                <input type="hidden" id="add-time-skill-id">
+                <div>
+                    <label for="time-input" class="block text-sm font-medium text-gray-300 mb-2">Time to Add</label>
+                    <input type="number" id="time-input" step="0.1" min="0.1" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., 1.5" required>
+                </div>
+                <div class="mt-4">
+                    <label for="time-unit" class="block text-sm font-medium text-gray-300 mb-2">Unit</label>
+                    <select id="time-unit" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="hours">Hours</option>
+                        <option value="minutes">Minutes</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="time-modal-cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Log Time
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Skill Notes -->
+    <div id="notes-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" style="display: none;">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg">
+            <h4 class="text-lg font-bold text-white mb-4" id="notes-modal-title">Notes for</h4>
+            <form id="notes-form">
+                <input type="hidden" id="notes-skill-id">
+                <textarea id="notes-textarea" rows="10" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Add your notes, links, and resources here..."></textarea>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="notes-modal-cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Save Notes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Custom Modal for Time Log -->
+    <div id="log-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" style="display: none;">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h4 class="text-lg font-bold text-white" id="log-modal-title">Time Log for</h4>
+                <button id="log-modal-close-btn" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <!-- This input stores the skillId for context when editing/deleting logs -->
+            <input type="hidden" id="log-modal-skill-id">
+            <div id="log-modal-content" class="max-h-96 overflow-y-auto space-y-3 pr-2">
+                <!-- Log entries will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Editing Time -->
+    <div id="edit-time-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" style="display: none;">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h4 class="text-lg font-bold text-white mb-4">Edit Time Entry</h4>
+            <form id="edit-time-form">
+                <input type="hidden" id="edit-time-skill-id">
+                <input type="hidden" id="edit-time-log-id"> <!-- This will store the entry's date (ISO string) as an ID -->
+                <div>
+                    <label for="edit-time-input" class="block text-sm font-medium text-gray-300 mb-2">Time (Hours)</label>
+                    <input type="number" id="edit-time-input" step="0.1" min="0" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="edit-time-modal-cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const addSkillForm = document.getElementById('add-skill-form');
+            const skillNameInput = document.getElementById('skill-name');
+            const skillCategoryInput = document.getElementById('skill-category');
+            const skillGoalInput = document.getElementById('skill-goal');
+            const skillList = document.getElementById('skill-list');
+            const emptyState = document.getElementById('empty-state');
+            const motivationalQuoteEl = document.getElementById('motivational-quote');
+            const completedSection = document.getElementById('completed-section');
+            const completedSkillList = document.getElementById('completed-skill-list');
+            
+            // Delete Modal
+            const confirmModal = document.getElementById('confirm-modal');
+            const modalCancelBtn = document.getElementById('modal-cancel-btn');
+            const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+            let skillToDeleteId = null;
+
+            // Add Time Modal
+            const addTimeModal = document.getElementById('add-time-modal');
+            const addTimeModalTitle = document.getElementById('add-time-modal-title');
+            const addTimeForm = document.getElementById('add-time-form');
+            const timeModalCancelBtn = document.getElementById('time-modal-cancel-btn');
+            const timeInput = document.getElementById('time-input');
+            const timeUnit = document.getElementById('time-unit');
+            const addTimeSkillIdInput = document.getElementById('add-time-skill-id');
+
+            // Notes Modal
+            const notesModal = document.getElementById('notes-modal');
+            const notesModalTitle = document.getElementById('notes-modal-title');
+            const notesForm = document.getElementById('notes-form');
+            const notesSkillIdInput = document.getElementById('notes-skill-id');
+            const notesTextarea = document.getElementById('notes-textarea');
+            const notesModalCancelBtn = document.getElementById('notes-modal-cancel-btn');
+            
+            // Log Modal
+            const logModal = document.getElementById('log-modal');
+            const logModalTitle = document.getElementById('log-modal-title');
+            const logModalContent = document.getElementById('log-modal-content');
+            const logModalCloseBtn = document.getElementById('log-modal-close-btn');
+            const logModalSkillIdInput = document.getElementById('log-modal-skill-id');
+
+            // Edit Time Modal
+            const editTimeModal = document.getElementById('edit-time-modal');
+            const editTimeForm = document.getElementById('edit-time-form');
+            const editTimeSkillIdInput = document.getElementById('edit-time-skill-id');
+            const editTimeLogIdInput = document.getElementById('edit-time-log-id');
+            const editTimeInput = document.getElementById('edit-time-input');
+            const editTimeModalCancelBtn = document.getElementById('edit-time-modal-cancel-btn');
+
+            // Data I/O
+            const exportBtn = document.getElementById('export-csv-btn');
+            const importBtn = document.getElementById('import-csv-btn');
+            const importFileInput = document.getElementById('import-file-input');
+            
+            // Stats Dashboard
+            const statsTotalHours = document.getElementById('stats-total-hours');
+            const statsInProgress = document.getElementById('stats-in-progress');
+            const statsCompleted = document.getElementById('stats-completed');
+
+            let skills = [];
+            
+            // --- Timer State ---
+            let timerInterval = null;
+            let timerStartTime = null;
+            let activeTimerSkillId = null;
+            let pendingLog = null; // { skillId: '..', hours: 0.25 }
+
+            const quotes = [
+                "The master has failed more times than the beginner has even tried.",
+                "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
+                "A journey of a thousand miles begins with a single step.",
+                "Don't wish for it, work for it.",
+                "The future belongs to those who learn more skills and combine them in creative ways.",
+                "Discipline is the bridge between goals and accomplishment.",
+                "The best time to plant a tree was 20 years ago. The second best time is now.",
+                "Success is the sum of small efforts, repeated day in and day out.",
+                "Don't watch the clock; do what it does. Keep going."
+            ];
+
+            function displayRandomQuote() {
+                const randomIndex = Math.floor(Math.random() * quotes.length);
+                motivationalQuoteEl.textContent = `"${quotes[randomIndex]}"`;
+            }
+
+            // --- Local Storage Functions ---
+            function loadSkills() {
+                const skillsJSON = localStorage.getItem('skills');
+                if (skillsJSON) {
+                    let loadedSkills = JSON.parse(skillsJSON);
+                    
+                    // Data migration for new features
+                    loadedSkills.forEach(skill => {
+                        if (skill.category === undefined) skill.category = 'General';
+                        if (skill.notes === undefined) skill.notes = '';
+                        if (skill.timeLog === undefined) {
+                            skill.timeLog = [];
+                            // Try to backfill timelog if logged hours exist
+                            if (skill.logged > 0) {
+                                skill.timeLog.push({ 
+                                    date: new Date().toISOString(), 
+                                    hours: skill.logged, 
+                                    type: 'Imported' 
+                                });
+                            }
+                        }
+                    });
+                    skills = loadedSkills;
+                }
+                renderSkills();
+            }
+
+            function saveSkills() {
+                localStorage.setItem('skills', JSON.stringify(skills));
+            }
+
+            // --- Helper Functions ---
+            function formatTime(ms) {
+                const totalSeconds = Math.floor(ms / 1000);
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            function formatLogDate(isoString) {
+                if (!isoString) return 'Unknown Date';
+                try {
+                    return new Date(isoString).toLocaleString(undefined, { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                } catch (e) {
+                    return isoString;
+                }
+            }
+
+            // --- Render Functions ---
+            function renderSkills() {
+                skillList.innerHTML = ''; // Clear existing list
+                completedSkillList.innerHTML = ''; // Clear completed list
+                
+                const inProgressSkills = skills.filter(s => {
+                    s.logged = s.timeLog.reduce((sum, entry) => sum + entry.hours, 0); // Recalculate logged time
+                    return s.logged < s.goal;
+                });
+                const completedSkills = skills.filter(s => {
+                    s.logged = s.timeLog.reduce((sum, entry) => sum + entry.hours, 0); // Recalculate logged time
+                    return s.logged >= s.goal;
+                });
+
+                // --- Update Stats Dashboard ---
+                renderStats(inProgressSkills, completedSkills);
+
+                if (inProgressSkills.length === 0) {
+                    emptyState.style.display = 'block';
+                } else {
+                    emptyState.style.display = 'none';
+                    inProgressSkills.forEach(skill => {
+                        skillList.appendChild(createSkillElement(skill));
+                    });
+                }
+                
+                if (completedSkills.length > 0) {
+                    completedSection.style.display = 'block';
+                    completedSkills.forEach(skill => {
+                        completedSkillList.appendChild(createCompletedSkillElement(skill));
+                    });
+                } else {
+                    completedSection.style.display = 'none';
+                }
+            }
+            
+            function renderStats(inProgressSkills, completedSkills) {
+                const totalHours = skills.reduce((total, skill) => {
+                    // Recalculate one last time to be safe
+                    const skillHours = skill.timeLog.reduce((sum, entry) => sum + entry.hours, 0);
+                    return total + skillHours;
+                }, 0);
+                
+                statsTotalHours.textContent = totalHours.toFixed(1);
+                statsInProgress.textContent = inProgressSkills.length;
+                statsCompleted.textContent = completedSkills.length;
+            }
+
+            function createSkillElement(skill) {
+                const element = document.createElement('div');
+                element.className = 'bg-gray-800 p-5 rounded-lg shadow-lg';
+                element.dataset.id = skill.id;
+
+                const percentage = Math.min(100, (skill.logged / skill.goal) * 100);
+                const loggedHours = parseFloat(skill.logged.toFixed(2));
+                const goalHours = parseFloat(skill.goal.toFixed(2));
+
+                let statusColor = 'bg-blue-600';
+                if (percentage >= 100) {
+                    statusColor = 'bg-green-600';
+                }
+
+                // --- Build Controls ---
+                let controlsHTML = '';
+                const isDisabled = activeTimerSkillId || pendingLog;
+                
+                if (activeTimerSkillId === skill.id) {
+                    // This skill's timer is running
+                    const elapsedMs = Date.now() - timerStartTime;
+                    controlsHTML = `
+                        <button data-action="stop-timer" data-id="${skill.id}" class="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-lg text-sm transition duration-200">
+                            Stop
+                        </button>
+                        <span class="timer-display text-lg font-mono text-yellow-400">${formatTime(elapsedMs)}</span>
+                    `;
+                } else if (pendingLog && pendingLog.skillId === skill.id) {
+                    // This skill has a pending log
+                    controlsHTML = `
+                        <button data-action="log-lapsed-time" data-id="${skill.id}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition duration-200">
+                            Log Time (${pendingLog.hours.toFixed(2)}h)
+                        </button>
+                        <button data-action="discard-lapsed-time" data-id="${skill.id}" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition duration-200">
+                            Discard
+                        </button>
+                    `;
+                } else {
+                    // Standard state
+                    controlsHTML = `
+                        <button data-action="start-timer" data-id="${skill.id}" title="Start Timer" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-2 rounded-lg text-sm transition duration-200 disabled:opacity-50" ${isDisabled ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <button data-action="add-time" data-id="${skill.id}" data-name="${skill.name}" title="Add Time Manually" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-2 rounded-lg text-sm transition duration-200 disabled:opacity-50" ${isDisabled ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <button data-action="notes" data-id="${skill.id}" title="View/Edit Notes" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-2 rounded-lg text-sm transition duration-200 disabled:opacity-50" ${isDisabled ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z"></path><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <button data-action="view-log" data-id="${skill.id}" title="View Time Log" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-2 rounded-lg text-sm transition duration-200 disabled:opacity-50" ${isDisabled ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 11a1 1 0 11-2 0v-5a1 1 0 112 0v5zm-1-7a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <button data-action="delete" data-id="${skill.id}" title="Delete Skill" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-2 rounded-lg text-sm transition duration-200 disabled:opacity-50" ${isDisabled ? 'disabled' : ''}>
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                        </button>
+                    `;
+                }
+                
+                element.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-4">
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-2xl font-bold text-white mb-2 sm:mb-0">${skill.name}</h3>
+                            ${skill.category ? `<span class="bg-gray-700 text-blue-300 text-xs font-semibold px-2.5 py-0.5 rounded-full">${skill.category}</span>` : ''}
+                        </div>
+                        <div class="flex gap-2 items-center">
+                            ${controlsHTML}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <div class="flex justify-between text-gray-300 mb-1">
+                            <span>Progress</span>
+                            <span class="font-medium">${loggedHours} / ${goalHours} hrs</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-4">
+                            <div class="${statusColor} h-4 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="text-right text-gray-400 text-sm mt-1">${percentage.toFixed(1)}% complete</div>
+                    </div>
+                `;
+                return element;
+            }
+            
+            function createCompletedSkillElement(skill) {
+                const element = document.createElement('div');
+                element.className = 'bg-gray-800 p-4 rounded-lg shadow-lg flex justify-between items-center';
+                
+                // Recalculate logged hours just in case
+                const loggedHours = skill.timeLog.reduce((sum, entry) => sum + entry.hours, 0);
+
+                element.innerHTML = `
+                    <div>
+                        <span class="text-xl font-semibold text-green-400">${skill.name}</span>
+                        <span class="text-gray-400 ml-2">(${loggedHours.toFixed(1)} / ${skill.goal} hours)</span>
+                    </div>
+                    <button data-action="delete" data-id="${skill.id}" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-1 px-3 rounded-lg text-sm transition duration-200">
+                        Remove
+                    </button>
+                `;
+                return element;
+            }
+
+            // --- Event Handlers ---
+            addSkillForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = skillNameInput.value.trim();
+                const category = skillCategoryInput.value.trim() || 'General';
+                const goal = parseFloat(skillGoalInput.value) || 100;
+
+                if (name) {
+                    const newSkill = {
+                        id: Date.now().toString(),
+                        name: name,
+                        goal: goal,
+                        logged: 0,
+                        category: category,
+                        notes: "",
+                        timeLog: []
+                    };
+                    skills.push(newSkill);
+                    saveSkills();
+                    renderSkills();
+                    skillNameInput.value = '';
+                    skillCategoryInput.value = '';
+                    skillGoalInput.value = '100';
+                }
+            });
+
+            skillList.addEventListener('click', (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const action = target.dataset.action;
+                const id = target.dataset.id;
+                
+                if (action === 'delete') {
+                    showDeleteModal(id);
+                }
+                
+                if (action === 'add-time') {
+                    const name = target.dataset.name;
+                    showAddTimeModal(id, name);
+                }
+                
+                if (action === 'notes') {
+                    showNotesModal(id);
+                }
+                
+                if (action === 'view-log') {
+                    showTimeLogModal(id);
+                }
+                
+                if (action === 'start-timer') {
+                    if (activeTimerSkillId) return; // Prevent multiple timers
+                    activeTimerSkillId = id;
+                    timerStartTime = Date.now();
+                    timerInterval = setInterval(updateTimerDisplay, 1000);
+                    pendingLog = null;
+                    renderSkills();
+                }
+                
+                if (action === 'stop-timer') {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    const elapsedHours = (Date.now() - timerStartTime) / (1000 * 60 * 60);
+                    pendingLog = { skillId: id, hours: elapsedHours };
+                    activeTimerSkillId = null;
+                    timerStartTime = null;
+                    renderSkills();
+                }
+                
+                if (action === 'log-lapsed-time') {
+                    const skill = skills.find(s => s.id === pendingLog.skillId);
+                    if (skill) {
+                        skill.logged += pendingLog.hours; // This gets recalculated on render, but good for immediate state
+                        skill.timeLog.push({ date: new Date().toISOString(), hours: pendingLog.hours, type: 'Timer' });
+                    }
+                    pendingLog = null;
+                    saveSkills();
+                    renderSkills();
+                }
+                
+                if (action === 'discard-lapsed-time') {
+                    pendingLog = null;
+                    renderSkills();
+                }
+            });
+            
+            completedSkillList.addEventListener('click', (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const action = target.dataset.action;
+                const id = target.dataset.id;
+                
+                if (action === 'delete') {
+                    showDeleteModal(id);
+                }
+            });
+
+            // --- Delete Modal Logic ---
+            function showDeleteModal(id) {
+                skillToDeleteId = id;
+                confirmModal.style.display = 'flex';
+            }
+
+            modalCancelBtn.addEventListener('click', () => {
+                confirmModal.style.display = 'none';
+                skillToDeleteId = null;
+            });
+
+            modalConfirmBtn.addEventListener('click', () => {
+                if (skillToDeleteId) {
+                    skills = skills.filter(skill => skill.id !== skillToDeleteId);
+                    saveSkills();
+                    renderSkills();
+                    confirmModal.style.display = 'none';
+                    skillToDeleteId = null;
+                }
+            });
+
+            // --- Add Time Modal Logic ---
+            function showAddTimeModal(id, name) {
+                addTimeSkillIdInput.value = id;
+                addTimeModalTitle.textContent = `Add Time for "${name}"`;
+                timeInput.value = '';
+                timeUnit.value = 'hours';
+                addTimeModal.style.display = 'flex';
+                timeInput.focus();
+            }
+            
+            timeModalCancelBtn.addEventListener('click', () => {
+                addTimeModal.style.display = 'none';
+            });
+            
+            addTimeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = addTimeSkillIdInput.value;
+                let timeToAdd = parseFloat(timeInput.value);
+                const unit = timeUnit.value;
+                
+                if (isNaN(timeToAdd) || timeToAdd <= 0) {
+                    return;
+                }
+                
+                if (unit === 'minutes') {
+                    timeToAdd = timeToAdd / 60; // Convert minutes to hours
+                }
+                
+                const skill = skills.find(s => s.id === id);
+                if (skill) {
+                    skill.logged += timeToAdd; // This gets recalculated on render, but good for immediate state
+                    skill.timeLog.push({ date: new Date().toISOString(), hours: timeToAdd, type: 'Manual' });
+                }
+                
+                pendingLog = null; // Discard any pending logs if manual time is added
+                saveSkills();
+                renderSkills();
+                addTimeModal.style.display = 'none';
+            });
+
+            // --- Notes Modal Logic ---
+            function showNotesModal(id) {
+                const skill = skills.find(s => s.id === id);
+                if (!skill) return;
+                notesSkillIdInput.value = id;
+                notesModalTitle.textContent = `Notes for "${skill.name}"`;
+                notesTextarea.value = skill.notes;
+                notesModal.style.display = 'flex';
+                notesTextarea.focus();
+            }
+
+            notesModalCancelBtn.addEventListener('click', () => {
+                notesModal.style.display = 'none';
+            });
+
+            notesForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = notesSkillIdInput.value;
+                const skill = skills.find(s => s.id === id);
+                if (skill) {
+                    skill.notes = notesTextarea.value;
+                    saveSkills();
+                }
+                notesModal.style.display = 'none';
+            });
+
+            // --- Time Log Modal Logic ---
+            function showTimeLogModal(id) {
+                const skill = skills.find(s => s.id === id);
+                if (!skill) return;
+
+                logModalSkillIdInput.value = id; // Store skill ID in hidden input
+                logModalTitle.textContent = `Time Log for "${skill.name}"`;
+                logModalContent.innerHTML = ''; // Clear previous content
+
+                if (skill.timeLog.length === 0) {
+                    logModalContent.innerHTML = '<p class="text-gray-400">No time entries logged yet.</p>';
+                } else {
+                    // Create a list of entries, newest first
+                    [...skill.timeLog].reverse().forEach(entry => {
+                        const element = document.createElement('div');
+                        element.className = 'bg-gray-700 p-3 rounded-lg flex justify-between items-center';
+                        
+                        // Use entry.date (ISO string) as a unique ID for editing/deleting
+                        const logId = entry.date; 
+                        
+                        element.innerHTML = `
+                            <div>
+                                <span class="font-semibold text-white">${entry.hours.toFixed(2)} hours</span>
+                                <span class="text-gray-400 text-sm ml-2">(${entry.type})</span>
+                                <br>
+                                <span class="text-gray-300 text-sm">${formatLogDate(logId)}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button data-action="edit-log" data-log-id="${logId}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold p-2 rounded-lg text-sm transition duration-200">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z"></path><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd"></path></svg>
+                                </button>
+                                <button data-action="delete-log" data-log-id="${logId}" class="bg-red-600 hover:bg-red-700 text-white font-semibold p-2 rounded-lg text-sm transition duration-200">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                </button>
+                            </div>
+                        `;
+                        logModalContent.appendChild(element);
+                    });
+                }
+                logModal.style.display = 'flex';
+            }
+
+            logModalCloseBtn.addEventListener('click', () => {
+                logModal.style.display = 'none';
+            });
+            
+            // Event listener for clicks within the log modal (for edit/delete)
+            logModalContent.addEventListener('click', (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const action = target.dataset.action;
+                const logId = target.dataset.logId;
+                const skillId = logModalSkillIdInput.value;
+                
+                if (action === 'delete-log') {
+                    deleteTimeLogEntry(skillId, logId);
+                }
+                
+                if (action === 'edit-log') {
+                    showEditTimeModal(skillId, logId);
+                }
+            });
+
+            function deleteTimeLogEntry(skillId, logId) {
+                const skill = skills.find(s => s.id === skillId);
+                if (!skill) return;
+                
+                // Filter out the entry to delete
+                skill.timeLog = skill.timeLog.filter(entry => entry.date !== logId);
+                
+                saveSkills();
+                renderSkills(); // Re-render main list to update progress
+                showTimeLogModal(skillId); // Refresh the log modal content
+            }
+            
+            function showEditTimeModal(skillId, logId) {
+                const skill = skills.find(s => s.id === skillId);
+                if (!skill) return;
+                
+                const entry = skill.timeLog.find(e => e.date === logId);
+                if (!entry) return;
+                
+                editTimeSkillIdInput.value = skillId;
+                editTimeLogIdInput.value = logId;
+                editTimeInput.value = entry.hours;
+                
+                editTimeModal.style.display = 'flex';
+                logModal.style.display = 'none'; // Hide the log modal
+                editTimeInput.focus();
+            }
+
+            editTimeModalCancelBtn.addEventListener('click', () => {
+                editTimeModal.style.display = 'none';
+                // Optionally re-show the log modal
+                // const skillId = editTimeSkillIdInput.value;
+                // if (skillId) showTimeLogModal(skillId);
+            });
+
+            editTimeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const skillId = editTimeSkillIdInput.value;
+                const logId = editTimeLogIdInput.value;
+                const newHours = parseFloat(editTimeInput.value);
+                
+                if (isNaN(newHours) || newHours < 0) return;
+                
+                const skill = skills.find(s => s.id === skillId);
+                if (!skill) return;
+                
+                const entry = skill.timeLog.find(e => e.date === logId);
+                if (!entry) return;
+                
+                entry.hours = newHours;
+                entry.type = 'Edited'; // Update type
+                
+                saveSkills();
+                renderSkills(); // Re-render main list
+                
+                editTimeModal.style.display = 'none';
+                showTimeLogModal(skillId); // Re-show and refresh the log modal
+            });
+            
+            
+            // --- Data I/O Logic ---
+            function exportToCSV() {
+                const headers = ['id', 'name', 'category', 'goal', 'notes', 'timeLog'];
+                const csvRows = [headers.join(',')];
+
+                const escapeCSV = (str) => `"${String(str || '').replace(/"/g, '""')}"`;
+
+                skills.forEach(skill => {
+                    const values = [
+                        escapeCSV(skill.id),
+                        escapeCSV(skill.name),
+                        escapeCSV(skill.category),
+                        skill.goal, // No need to escape number
+                        escapeCSV(skill.notes),
+                        escapeCSV(JSON.stringify(skill.timeLog)) // Serialize the array
+                    ];
+                    csvRows.push(values.join(','));
+                });
+
+                const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'skill_tracker_export.csv');
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            importBtn.addEventListener('click', () => {
+                importFileInput.click();
+            });
+
+            importFileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = e.target.result;
+                    importFromCSV(text);
+                };
+                reader.readAsText(file);
+                event.target.value = null; // Clear input for next import
+            });
+
+            function importFromCSV(csvText) {
+                try {
+                    const rows = csvText.split('\n');
+                    const headers = rows.shift().split(',');
+
+                    // A very simple CSV parser - limitations apply (e.g., quotes in quotes)
+                    const parseCSVRow = (row) => {
+                        const fields = [];
+                        let inQuote = false;
+                        let field = '';
+                        for (let i = 0; i < row.length; i++) {
+                            const char = row[i];
+                            if (char === '"' && (i === 0 || row[i-1] !== '"')) {
+                                inQuote = !inQuote;
+                                if (field === '' && inQuote) continue; // Skip opening quote
+                            } else if (char === ',' && !inQuote) {
+                                fields.push(field);
+                                field = '';
+                            } else {
+                                field += char;
+                            }
+                        }
+                        fields.push(field);
+                        return fields.map(f => f.startsWith('"') && f.endsWith('"') ? f.substring(1, f.length - 1).replace(/""/g, '"') : f);
+                    };
+
+                    rows.forEach(row => {
+                        if (row.trim() === '') return;
+                        const values = parseCSVRow(row);
+                        const skillData = {};
+                        headers.forEach((header, index) => {
+                            skillData[header.trim()] = values[index];
+                        });
+
+                        const existingSkill = skills.find(s => s.id === skillData.id);
+                        if (existingSkill) {
+                            // Update existing skill
+                            existingSkill.name = skillData.name || existingSkill.name;
+                            existingSkill.category = skillData.category || existingSkill.category;
+                            existingSkill.goal = parseFloat(skillData.goal) || existingSkill.goal;
+                            existingSkill.notes = skillData.notes || existingSkill.notes;
+                            existingSkill.timeLog = JSON.parse(skillData.timeLog || '[]');
+                            existingSkill.logged = existingSkill.timeLog.reduce((sum, entry) => sum + entry.hours, 0);
+                        } else {
+                            // Add new skill
+                            const newSkill = {
+                                id: skillData.id || Date.now().toString(),
+                                name: skillData.name || 'Untitled',
+                                category: skillData.category || 'General',
+                                goal: parseFloat(skillData.goal) || 100,
+                                notes: skillData.notes || '',
+                                timeLog: JSON.parse(skillData.timeLog || '[]'),
+                                logged: 0
+                            };
+                            newSkill.logged = newSkill.timeLog.reduce((sum, entry) => sum + entry.hours, 0);
+                            skills.push(newSkill);
+                        }
+                    });
+                    
+                    saveSkills();
+                    renderSkills();
+                    alert('Data imported successfully!');
+                } catch (error) {
+                    console.error('Error importing CSV:', error);
+                    alert('Error importing data. Please check the file format and console for details.');
+                }
+            }
+            
+            exportBtn.addEventListener('click', exportToCSV);
+
+            // --- Timer Update Function ---
+            function updateTimerDisplay() {
+                if (!activeTimerSkillId) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    return;
+                }
+                
+                const skillCard = document.querySelector(`[data-id="${activeTimerSkillId}"]`);
+                if (skillCard) {
+                    const timerDisplay = skillCard.querySelector('.timer-display');
+                    if (timerDisplay) {
+                        const elapsedMs = Date.now() - timerStartTime;
+                        timerDisplay.textContent = formatTime(elapsedMs);
+                    }
+                }
+            }
+
+            // --- Initial Load ---
+            displayRandomQuote();
+            loadSkills();
+        });
+    </script>
+</body>
+</html>
